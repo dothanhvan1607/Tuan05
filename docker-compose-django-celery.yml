@@ -1,0 +1,36 @@
+version: '3.8'
+services:
+  web:
+    build: ./django_app
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - ./django_app:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+    networks:
+      - django_net
+
+  worker:
+    build: ./django_app
+    command: celery -A project worker --loglevel=info
+    volumes:
+      - ./django_app:/app
+    depends_on:
+      - redis
+    networks:
+      - django_net
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - django_net
+
+networks:
+  django_net:
+    driver: bridge
